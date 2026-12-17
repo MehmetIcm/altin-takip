@@ -268,7 +268,7 @@ class StatLine extends StatelessWidget {
           Text(label, style: TextStyle(color: p.muted, fontSize: 12)),
           const SizedBox(height: 2),
           Text(value,
-              style: TextStyle(
+              style: const TextStyle(
                   fontSize: 15, fontWeight: FontWeight.w600, fontFeatures: tabularFigures)),
         ]),
       ),

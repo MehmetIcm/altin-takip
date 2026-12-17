@@ -100,6 +100,7 @@ class _Summary extends StatelessWidget {
         Wrap(spacing: 32, runSpacing: 14, children: [
           if (totals.dailyChange != null)
             StatItem('Günlük değişim (yakl.)', Fmt.signedTl(totals.dailyChange!), color: pc(totals.dailyChange)),
+          if (totals.cost != null) StatItem('Toplam maliyet', Fmt.tl(totals.cost!)),
           if (totals.pnl != null) StatItem('Kâr / Zarar', Fmt.signedTl(totals.pnl!), color: pc(totals.pnl)),
           if (totals.pnlPercent != null)
             StatItem('Kâr / Zarar %', Fmt.percent(totals.pnlPercent!), color: pc(totals.pnlPercent)),
@@ -203,6 +204,16 @@ class _ItemTile extends ConsumerWidget {
                     style: TextStyle(color: pnl >= 0 ? p.up : p.down, fontSize: 12)),
             ]),
             IconButton(
+              tooltip: 'Düzenle',
+              icon: const Icon(Icons.edit_outlined, size: 18),
+              onPressed: () => showModalBottomSheet<void>(
+                context: context,
+                isScrollControlled: true,
+                showDragHandle: true,
+                builder: (_) => _AddForm(existing: item),
+              ),
+            ),
+            IconButton(
               tooltip: 'Sil',
               icon: const Icon(Icons.close, size: 18),
               onPressed: () => ref.read(portfolioProvider.notifier).remove(item.id),
@@ -215,18 +226,30 @@ class _ItemTile extends ConsumerWidget {
 }
 
 class _AddForm extends ConsumerStatefulWidget {
-  const _AddForm();
+  const _AddForm({this.existing});
+  final PortfolioItem? existing;
 
   @override
   ConsumerState<_AddForm> createState() => _AddFormState();
 }
 
 class _AddFormState extends ConsumerState<_AddForm> {
-  GoldProduct _product = GoldProduct.gram;
+  late GoldProduct _product = widget.existing?.product ?? GoldProduct.gram;
   final _amount = TextEditingController();
   final _price = TextEditingController();
   String? _amountError;
   String? _priceError;
+  bool get _editing => widget.existing != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final e = widget.existing;
+    if (e != null) {
+      _amount.text = e.amount.toString();
+      if (e.buyPrice != null) _price.text = e.buyPrice.toString();
+    }
+  }
 
   @override
   void dispose() {
@@ -246,7 +269,12 @@ class _AddFormState extends ConsumerState<_AddForm> {
           : null;
     });
     if (_amountError != null || _priceError != null) return;
-    ref.read(portfolioProvider.notifier).add(_product, a!, bp);
+    if (_editing) {
+      ref.read(portfolioProvider.notifier).update(widget.existing!.id,
+          product: _product, amount: a!, buyPrice: bp);
+    } else {
+      ref.read(portfolioProvider.notifier).add(_product, a!, bp);
+    }
     Navigator.of(context).pop();
   }
 
@@ -257,10 +285,11 @@ class _AddFormState extends ConsumerState<_AddForm> {
       padding: EdgeInsets.fromLTRB(20, 0, 20, MediaQuery.of(context).viewInsets.bottom + 20),
       child: SingleChildScrollView(
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Altın ekle', style: Theme.of(context).textTheme.titleLarge),
+          Text(_editing ? 'Varlığı düzenle' : 'Altın ekle',
+              style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 16),
           DropdownButtonFormField<GoldProduct>(
-            value: _product,
+            initialValue: _product,
             decoration: const InputDecoration(labelText: 'Ürün'),
             items: [for (final p in holdables) DropdownMenuItem(value: p, child: Text(p.title))],
             onChanged: (v) => setState(() => _product = v ?? _product),
@@ -282,7 +311,10 @@ class _AddFormState extends ConsumerState<_AddForm> {
             ),
           ),
           const SizedBox(height: 16),
-          SizedBox(width: double.infinity, child: FilledButton(onPressed: _save, child: const Text('Kaydet'))),
+          SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                  onPressed: _save, child: Text(_editing ? 'Güncelle' : 'Kaydet'))),
         ]),
       ),
     );

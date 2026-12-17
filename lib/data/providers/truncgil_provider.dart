@@ -7,23 +7,39 @@ import '../../domain/providers/data_providers.dart';
 
 /// Trunçgil Finans (anahtarsız). Türkiye altın ve döviz alış/satış fiyatları.
 /// Ons ve Reşat/Hamit bilinçli olarak eşlenmemiştir (bkz. docs/DATA_PROVIDERS.md).
+///
+/// Resmi API v5 (`finance.truncgil.com/api/today.json`) önceliklidir; yanıt
+/// vermezse eski v4 (`finans.truncgil.com/v4/today.json`) denenir. İki biçim
+/// de desteklenir: v5 `Meta_Data`/`Rates` sarmalayıcısı, v4 düz kök nesne.
 class TruncgilProvider implements QuoteProvider {
-  TruncgilProvider({JsonClient? client, Uri? endpoint})
+  TruncgilProvider({JsonClient? client, Uri? endpoint, List<Uri>? endpoints})
       : _client = client ?? JsonClient(),
-        _endpoint = endpoint ?? defaultEndpoint;
+        _endpoints = endpoints ??
+            (endpoint != null ? [endpoint] : defaultEndpoints);
 
-  static final Uri defaultEndpoint =
-      Uri.parse('https://finans.truncgil.com/v4/today.json');
+  static final List<Uri> defaultEndpoints = [
+    Uri.parse('https://finance.truncgil.com/api/today.json'),
+    Uri.parse('https://finans.truncgil.com/v4/today.json'),
+  ];
 
   final JsonClient _client;
-  final Uri _endpoint;
+  final List<Uri> _endpoints;
 
   @override
   String get name => 'Trunçgil';
 
   @override
-  Future<List<PriceQuote>> fetchQuotes() async =>
-      parse(await _client.getJson(_endpoint));
+  Future<List<PriceQuote>> fetchQuotes() async {
+    DataSourceException? lastError;
+    for (final uri in _endpoints) {
+      try {
+        return parse(await _client.getJson(uri));
+      } on DataSourceException catch (e) {
+        lastError = e;
+      }
+    }
+    throw lastError ?? const DataSourceException(DataErrorKind.empty);
+  }
 
   static const Map<String, GoldProduct> _keys = {
     'GRA': GoldProduct.gram,
@@ -49,7 +65,19 @@ class TruncgilProvider implements QuoteProvider {
       throw const DataSourceException(
           DataErrorKind.invalidResponse, 'Kök nesne değil');
     }
-    final dateRaw = json['Update_Date'];
+
+    // v5: {"Meta_Data": {"Update_Date": ...}, "Rates": {...}}
+    // v4: {"Update_Date": ..., "USD": {...}, ...}
+    final Map rates;
+    final dynamic dateRaw;
+    if (json['Rates'] is Map) {
+      rates = json['Rates'] as Map;
+      final meta = json['Meta_Data'];
+      dateRaw = meta is Map ? meta['Update_Date'] : null;
+    } else {
+      rates = json;
+      dateRaw = json['Update_Date'];
+    }
     if (dateRaw is! String) {
       throw const DataSourceException(
           DataErrorKind.invalidResponse, 'Update_Date yok');
@@ -63,7 +91,7 @@ class TruncgilProvider implements QuoteProvider {
     }
     final out = <PriceQuote>[];
     _keys.forEach((key, product) {
-      final e = json[key];
+      final e = rates[key];
       if (e is! Map) return;
       final buy = _num(e['Buying']);
       final sell = _num(e['Selling']);

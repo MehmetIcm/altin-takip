@@ -40,42 +40,52 @@ class GoldRepository {
   PriceSnapshot? readCached() => cache.load();
 
   Future<PriceSnapshot> loadSnapshot() async {
-    final issues = <String>[];
     final fresh = <GoldProduct, PriceQuote>{};
 
+    // TL fiyatları ve ons verisi birbirinden bağımsızdır; paralel çekilir.
     // Bir yedek sağlayıcı başarılı olursa, öndekilerin hatası kullanıcıya
     // yansıtılmaz (veri yine de güncel ve eksiksizdir).
     final quoteIssues = <String>[];
+    final onsIssues = <String>[];
     var quotesOk = false;
-    for (final p in quoteProviders) {
-      try {
-        for (final q in await p.fetchQuotes()) {
-          fresh.putIfAbsent(q.product, () => q);
-        }
-        quotesOk = true;
-        break; // ilk başarılı sağlayıcı yeterli
-      } on DataSourceException catch (e) {
-        quoteIssues.add('${p.name}: ${e.userMessage}');
-      } catch (_) {
-        quoteIssues.add('${p.name}: Beklenmeyen bir hata oluştu.');
-      }
-    }
-    if (!quotesOk) issues.addAll(quoteIssues);
 
-    try {
-      final spot = await ons.fetchSpot();
-      OnsHistory? hist;
-      try {
-        hist = await onsHistory();
-      } catch (_) {
-        hist = null; // değişim yüzdesi olmadan devam
+    Future<void> fetchQuotes() async {
+      for (final p in quoteProviders) {
+        try {
+          for (final q in await p.fetchQuotes()) {
+            fresh.putIfAbsent(q.product, () => q);
+          }
+          quotesOk = true;
+          break; // ilk başarılı sağlayıcı yeterli
+        } on DataSourceException catch (e) {
+          quoteIssues.add('${p.name}: ${e.userMessage}');
+        } catch (_) {
+          quoteIssues.add('${p.name}: Beklenmeyen bir hata oluştu.');
+        }
       }
-      fresh[GoldProduct.ons] = _onsQuote(spot, hist);
-    } on DataSourceException catch (e) {
-      issues.add('${ons.name}: ${e.userMessage}');
-    } catch (_) {
-      issues.add('${ons.name}: Beklenmeyen bir hata oluştu.');
     }
+
+    Future<void> fetchOns() async {
+      // Geçmiş verisi isteğe bağlıdır: gelmezse değişim yüzdesi olmadan devam.
+      final histFuture =
+          onsHistory().then<OnsHistory?>((h) => h).catchError((_) => null);
+      try {
+        final spot = await ons.fetchSpot();
+        final hist = await histFuture;
+        fresh[GoldProduct.ons] = _onsQuote(spot, hist);
+      } on DataSourceException catch (e) {
+        onsIssues.add('${ons.name}: ${e.userMessage}');
+      } catch (_) {
+        onsIssues.add('${ons.name}: Beklenmeyen bir hata oluştu.');
+      }
+    }
+
+    await Future.wait([fetchQuotes(), fetchOns()]);
+
+    final issues = <String>[
+      if (!quotesOk) ...quoteIssues,
+      ...onsIssues,
+    ];
 
     final cached = cache.load();
     final merged = <GoldProduct, PriceQuote>{...fresh};
@@ -146,7 +156,10 @@ class GoldRepository {
   Future<ChartSeries> series(GoldProduct p, ChartRange r, {double? usdTryNow}) async {
     final key = '${p.name}_${r.name}';
     final c = _series[key];
-    final ttl = r == ChartRange.day ? const Duration(minutes: 2) : _historyTtl;
+    // XAUS gün içi kayıtları 5 dakikada bir güncellenir; daha sık istemek
+    // gereksiz istek ve hız sınırı riski doğurur.
+    final ttl =
+        r == ChartRange.day ? const Duration(minutes: 5) : _historyTtl;
     if (c != null && _now().difference(c.at) < ttl) return c.value;
 
     final ChartSeries s;
@@ -183,7 +196,9 @@ class GoldRepository {
       points: [for (final b in pts) ChartPoint(b.date, b.close)],
       title: 'Ons Altın (USD)',
       source: ons.name,
-      note: 'Günlük kapanış değerleri.',
+      note: 'Günlük kapanış değerleri. XAUS kendi kaydını 24 Kasım 2026\'da '
+          'başlatmıştır; bu tarihten önceki günler Yahoo Finance COMEX vadeli '
+          'işlem kapanışlarıdır.',
     );
   }
 
@@ -202,7 +217,8 @@ class GoldRepository {
         title: title,
         source: '${ons.name} + güncel USD/TRY',
         isComputed: true,
-        note: note,
+        note: '$note Gün içi seride güncel tek USD/TRY kuru kullanılır; '
+            'kur gün içi değişimi yansıtılmaz.',
       );
     }
     final h = await onsHistory();

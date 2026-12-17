@@ -29,7 +29,8 @@ class AlertsScreen extends ConsumerWidget {
             Panel(
               child: Text(
                 'Alarmlar yalnızca uygulama açıkken (veya arka planda çalışırken) '
-                'güncel fiyatlarla kontrol edilir. Uygulama kapalıyken bildirim gönderilmez.',
+                'güncel fiyatlarla kontrol edilir. Uygulama kapalıyken bildirim gönderilmez. '
+                'Tetiklenen bir alarmı yeniden etkinleştirebilirsiniz.',
                 style: TextStyle(color: p.muted, fontSize: 13),
               ),
             ),
@@ -64,6 +65,25 @@ class AlertsScreen extends ConsumerWidget {
                               style: TextStyle(color: p.up, fontSize: 12)),
                       ]),
                     ),
+                    if (!a.active)
+                      IconButton(
+                        tooltip: 'Yeniden etkinleştir',
+                        icon: const Icon(Icons.refresh_rounded),
+                        onPressed: () {
+                          double? baseline;
+                          if (a.type == AlertType.percentChange) {
+                            baseline = ref.read(quoteProvider(a.product))?.reference;
+                            if (baseline == null) {
+                              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                                  content: Text('Yüzde alarmı için güncel fiyat gerekli.')));
+                              return;
+                            }
+                          }
+                          ref
+                              .read(alertsProvider.notifier)
+                              .reactivate(a.id, baseline: baseline);
+                        },
+                      ),
                     IconButton(
                       tooltip: 'Alarmı sil',
                       icon: const Icon(Icons.delete_outline),
@@ -152,7 +172,7 @@ class _AlertFormState extends ConsumerState<_AlertForm> {
           Text('Yeni alarm', style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 16),
           DropdownButtonFormField<GoldProduct>(
-            value: _product,
+            initialValue: _product,
             decoration: const InputDecoration(labelText: 'Ürün'),
             items: [
               for (final p in GoldProduct.values)
@@ -162,7 +182,7 @@ class _AlertFormState extends ConsumerState<_AlertForm> {
           ),
           const SizedBox(height: 12),
           DropdownButtonFormField<AlertType>(
-            value: _type,
+            initialValue: _type,
             decoration: const InputDecoration(labelText: 'Koşul'),
             items: [for (final t in AlertType.values) DropdownMenuItem(value: t, child: Text(t.label))],
             onChanged: (v) => setState(() => _type = v ?? _type),

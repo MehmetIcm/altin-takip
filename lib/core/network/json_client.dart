@@ -13,6 +13,9 @@ class JsonClient {
   final http.Client _client;
   final Duration timeout;
 
+  /// Provider kapatılırken bağlantı havuzunu serbest bırakır.
+  void close() => _client.close();
+
   Future<dynamic> getJson(Uri uri) async {
     final http.Response res;
     try {

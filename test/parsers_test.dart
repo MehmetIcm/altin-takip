@@ -1,9 +1,12 @@
 import 'package:altin_takip/core/errors/data_exception.dart';
+import 'package:altin_takip/core/network/json_client.dart';
 import 'package:altin_takip/data/providers/frankfurter_provider.dart';
 import 'package:altin_takip/data/providers/truncgil_provider.dart';
 import 'package:altin_takip/data/providers/xaus_provider.dart';
 import 'package:altin_takip/domain/entities/gold_product.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
 // Trunçgil v4 gerçek yanıtından kısaltılmış örnek (3 Ekim 2026).
 const _truncgil = {
@@ -51,6 +54,51 @@ void main() {
           throwsA(isA<DataSourceException>()));
       expect(() => TruncgilProvider.parse({'Update_Date': 'bozuk', 'GRA': {'Buying': 1, 'Selling': 2}}),
           throwsA(isA<DataSourceException>()));
+    });
+
+    test('v5 sarmalayıcı biçimi (Meta_Data/Rates) ayrıştırılır', () {
+      final v5 = {
+        'Meta_Data': {
+          'Minutes_Ago': -0.56,
+          'Current_Date': '2026-12-17 17:41:35',
+          'Update_Date': '2026-12-17 17:41:02',
+        },
+        'Rates': {
+          'USD': {'Buying': 51.3001, 'Selling': 51.3147, 'Change': 0.06},
+          'GRA': {'Buying': 6060.16, 'Selling': 6061.22, 'Change': 0.49},
+          'ONS': {'Buying': 0, 'Selling': 0, 'Change': 0.43},
+        },
+      };
+      final q = TruncgilProvider.parse(v5);
+      final by = {for (final x in q) x.product: x};
+      expect(q.length, 2);
+      expect(by[GoldProduct.gram]!.buy, 6060.16);
+      expect(by[GoldProduct.gram]!.sell, 6061.22);
+      expect(by[GoldProduct.usdTry]!.sell, 51.3147);
+      expect(by[GoldProduct.gram]!.asOf, DateTime.utc(2026, 12, 17, 14, 41, 2));
+    });
+
+    test('Yeni uç nokta çökerse eski uç noktaya düşer', () async {
+      final requested = <String>[];
+      final client = JsonClient(
+        client: MockClient((req) async {
+          requested.add(req.url.toString());
+          if (req.url.host == 'finance.truncgil.com') {
+            return http.Response('sunucu hatası', 503);
+          }
+          return http.Response(
+            '{"Update_Date":"2026-12-17 17:41:01",'
+            '"GRA":{"Buying":6060.16,"Selling":6061.22,"Change":0.49}}',
+            200,
+            headers: {'content-type': 'application/json; charset=utf-8'},
+          );
+        }),
+      );
+      final quotes = await TruncgilProvider(client: client).fetchQuotes();
+      expect(requested, hasLength(2));
+      expect(requested.first, contains('finance.truncgil.com/api/today.json'));
+      expect(requested.last, contains('finans.truncgil.com/v4/today.json'));
+      expect(quotes.single.product, GoldProduct.gram);
     });
 
     test('Alış > satış olan kayıt atlanır', () {
@@ -126,7 +174,14 @@ void main() {
   });
 
   group('Frankfurter', () {
-    test('Zaman serisi ayrıştırılır', () {
+    test('v2 zaman serisi ayrıştırılır ve sıralanır', () {
+      final pts = FrankfurterProvider.parse([
+        {'date': '2026-10-02', 'base': 'USD', 'quote': 'TRY', 'rate': 49.1},
+        {'date': '2026-10-01', 'base': 'USD', 'quote': 'TRY', 'rate': 49.0},
+      ]);
+      expect(pts.map((p) => p.value), [49.0, 49.1]);
+    });
+    test('Eski v1 biçimi de okunabilir', () {
       final pts = FrankfurterProvider.parse({
         'base': 'USD',
         'rates': {
@@ -136,8 +191,13 @@ void main() {
       });
       expect(pts.map((p) => p.value), [49.0, 49.1]);
     });
-    test('Boş yanıt hata verir', () {
-      expect(() => FrankfurterProvider.parse({'rates': {}}), throwsA(isA<DataSourceException>()));
+    test('Boş veya geçersiz yanıt hata verir', () {
+      expect(() => FrankfurterProvider.parse({'rates': {}}),
+          throwsA(isA<DataSourceException>()));
+      expect(() => FrankfurterProvider.parse([]),
+          throwsA(isA<DataSourceException>()));
+      expect(() => FrankfurterProvider.parse('x'),
+          throwsA(isA<DataSourceException>()));
     });
   });
 }

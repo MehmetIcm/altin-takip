@@ -51,13 +51,16 @@ jobs:
 
       - run: flutter pub get
       - run: dart run flutter_launcher_icons
+      - run: flutter analyze
       - run: flutter test
 
+      # Sürüm kodu pubspec.yaml içindeki +N değerinden gelir (ör. 0.3.0+4).
+      # Her Play yüklemesinde bu değeri bir artırmayı unutmayın.
       - name: APK ve AAB derle
         run: |
-          PRIVACY="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/gizlilik.html"
-          flutter build apk --release --build-number=${{ github.run_number }} --dart-define=PRIVACY_URL=$PRIVACY
-          flutter build appbundle --release --build-number=${{ github.run_number }} --dart-define=PRIVACY_URL=$PRIVACY
+          BASE="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}"
+          flutter build apk --release --dart-define=PRIVACY_URL=$BASE/gizlilik.html --dart-define=TERMS_URL=$BASE/kullanim-kosullari.html
+          flutter build appbundle --release --dart-define=PRIVACY_URL=$BASE/gizlilik.html --dart-define=TERMS_URL=$BASE/kullanim-kosullari.html
 
       - uses: actions/upload-artifact@v4
         with:

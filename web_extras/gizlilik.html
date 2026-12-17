@@ -11,49 +11,103 @@
   @media (prefers-color-scheme: light) { body { background: #F6F4EF; color: #15171D; } a { color: #8A6417; } }
   h1 { color: #D1A94F; } h2 { margin-top: 28px; } a { color: #D1A94F; }
   .muted { opacity: .7; font-size: 14px; }
+  table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 14px; }
+  th, td { border: 1px solid rgba(128,128,128,.35); padding: 8px 10px; text-align: left; vertical-align: top; }
 </style>
 </head>
 <body>
 <h1>Altın Takip - Gizlilik Politikası</h1>
-<p class="muted">Son güncelleme: 6 Ekim 2026</p>
+<p class="muted">Son güncelleme: 17 Aralık 2026</p>
 
-<p>Altın Takip, altın ve döviz fiyatlarını gösteren, portföy ve hesaplama araçları sunan bir mobil ve web uygulamasıdır.
-Bu sayfa, uygulamanın hangi verileri nasıl işlediğini açıklar.</p>
+<p>Altın Takip, altın ve döviz fiyatlarını gösteren, portföy takibi ve hesaplama araçları sunan
+bir mobil ve web uygulamasıdır. Bu sayfa, uygulamanın hangi verileri nasıl işlediğini açıklar.
+Uygulamayı kullanarak bu politikayı ve <a href="kullanim-kosullari.html">Kullanım Koşulları</a>'nı
+kabul etmiş olursunuz.</p>
 
 <h2>1. Topladığımız veriler</h2>
-<p><strong>Uygulama, sizden hesap, ad, e-posta, telefon, konum veya başka bir kişisel veri istemez ve sunucularımıza kişisel veri göndermez.</strong>
-Reklam, analiz (analytics) veya takip aracı kullanmaz.</p>
+<p><strong>Uygulama, sizden hesap, ad, e-posta, telefon, adres, konum, kişi listesi veya başka bir
+kişisel veri istemez ve tarafımıza ait bir sunucuya kişisel veri göndermez.</strong>
+Uygulamada reklam, analiz (analytics), çökme raporlama veya takip aracı bulunmaz.
+Uygulama içi satın alma veya abonelik yoktur.</p>
 
 <h2>2. Cihazınızda saklanan veriler</h2>
-<p>Aşağıdaki bilgiler yalnızca kendi cihazınızda (tarayıcı veya uygulama deposunda) saklanır, tarafımıza iletilmez:</p>
+<p>Aşağıdaki bilgiler yalnızca kendi cihazınızda (uygulama deposu veya tarayıcı yerel depolaması)
+saklanır ve tarafımıza iletilmez:</p>
 <ul>
   <li>Favori ürünleriniz, portföyünüze eklediğiniz altın miktarları ve alış fiyatları, fiyat alarmlarınız</li>
   <li>Tema ve yenileme sıklığı gibi ayarlar</li>
   <li>Son başarılı fiyat verisinin önbelleği</li>
 </ul>
-<p>Bu verileri uygulama içinden silebilir (portföy, alarm ve önbellek ekranları) veya uygulamayı kaldırarak tamamen kaldırabilirsiniz.</p>
+<p>Bu verileri uygulama içinden silebilir (portföy, alarm ve önbellek ekranları), tarayıcı verilerini
+temizleyebilir veya uygulamayı kaldırarak tamamen kaldırabilirsiniz. Android sürümünde sistem
+bulut yedeklemesi kapatılmıştır (`android:allowBackup="false"`); bu veriler Google bulut
+yedeklemesine gönderilmez.</p>
 
 <h2>3. Üçüncü taraf veri kaynakları</h2>
-<p>Güncel fiyatları göstermek için uygulama aşağıdaki servislere internet üzerinden istek gönderir:</p>
-<ul>
-  <li>Trunçgil Finans - Türkiye altın ve döviz fiyatları</li>
-  <li>XAUS - ons altın fiyatı ve geçmiş verisi</li>
-  <li>Frankfurter (Avrupa Merkez Bankası referans kurları) - geçmiş USD/TRY verisi</li>
-</ul>
-<p>Her internet isteğinde olduğu gibi bu servisler, isteği yapan cihazın IP adresini ve temel teknik bilgilerini görebilir.
-Bu servislerin kendi gizlilik uygulamaları geçerlidir; Altın Takip bu servislere kişisel bilgilerinizi göndermez.</p>
+<p>Güncel ve geçmiş fiyatları göstermek için uygulama doğrudan cihazınızdan aşağıdaki servislere
+HTTPS üzerinden istek gönderir:</p>
+<table>
+  <tr><th>Servis</th><th>Veri</th><th>Kaynak notu</th></tr>
+  <tr>
+    <td><a href="https://finans.truncgil.com/" rel="noopener">Trunçgil Finans</a></td>
+    <td>Türkiye altın, gümüş ve döviz alış/satış fiyatları</td>
+    <td>Fiyatlar ilgili sağlayıcı tarafından yayımlanır.</td>
+  </tr>
+  <tr>
+    <td><a href="https://xaus.com/" rel="noopener">XAUS</a></td>
+    <td>Ons altın spot fiyatı, gün içi ve günlük geçmiş</td>
+    <td>XAUS verileri; Gold-API, Exchange Rate API, CoinGecko ve XAUS arşivini kaynak alır.
+        XAUS'un kendi günlük kaydı 24 Kasım 2026'da başlamıştır; bu tarihten önceki günlük
+        kapanışlar Yahoo Finance'teki COMEX vadeli işlem verilerinden gelir.</td>
+  </tr>
+  <tr>
+    <td><a href="https://frankfurter.dev/" rel="noopener">Frankfurter</a></td>
+    <td>Geçmiş USD/TRY referans kurları</td>
+    <td>ECB ve diğer merkez bankaları/resmi kurumların yayımladığı günlük referans kurlarından
+        derlenir; resmi bir kurum yayını değildir.</td>
+  </tr>
+</table>
+<p>Her internet isteğinde olduğu gibi bu servisler, isteği yapan cihazın IP adresini, tarayıcı/uygulama
+istek başlıklarını ve istek zamanını teknik olarak görebilir. Bu bilgiler tarafımızca toplanmaz veya
+saklanmaz. Üçüncü taraf servislerin kendi gizlilik politikaları ve kullanım şartları geçerlidir;
+bu servislerin veri işleme uygulamalarından Altın Takip sorumlu değildir.</p>
+<p>Uygulamanın web sürümü GitHub Pages (GitHub, Inc.) üzerinde barındırılan statik dosyalarla
+sunulur; web sürümünü ziyaret ettiğinizde GitHub, kendi gizlilik beyanı kapsamında IP adresi ve
+istek bilgilerini işleyebilir. Tarafımızın bu kayıtlara erişimi yoktur ve ziyaret analizi aracı
+kullanılmaz. Destek için GitHub Issues sayfasına gidildiğinde de GitHub'ın kendi gizlilik ve
+kullanım koşulları geçerlidir.</p>
 
-<h2>4. Çocukların gizliliği</h2>
-<p>Uygulama çocuklara yönelik değildir ve bilerek çocuklardan veri toplamaz.</p>
+<h2>4. Verilerin paylaşılması ve satışı</h2>
+<p>Toplanan kişisel veri olmadığı için kişisel veri paylaşımı, satışı veya aktarımı yapılmaz.
+Cihazınızdaki portföy, favori ve alarm verileri hiçbir üçüncü tarafla paylaşılmaz.</p>
 
-<h2>5. Yatırım tavsiyesi değildir</h2>
-<p>Uygulamadaki fiyatlar bilgi amaçlıdır. Alım satım teklifi veya yatırım tavsiyesi değildir. Gram altın geçmiş grafiği,
-piyasadan alınan bir fiyat değil, ons fiyatı ve USD/TRY kurundan hesaplanmış bir göstergedir. Kâr/zarar ve değer hesapları yaklaşıktır.</p>
+<h2>5. Güvenlik ve saklama</h2>
+<p>Cihazınızdaki veriler, siz uygulama içinden silene veya uygulamayı kaldırana kadar cihazınızda
+saklanır. Tüm veri istekleri HTTPS ile şifrelenir; Android sürümünde düz metin (HTTP) trafiği engellenir.
+Cihazınızın güvenliği sizin sorumluluğunuzdadır.</p>
 
-<h2>6. Değişiklikler</h2>
-<p>Bu politika güncellenirse yeni sürüm bu adreste yayınlanır ve yukarıdaki tarih değişir.</p>
+<h2>6. Çocukların gizliliği</h2>
+<p>Uygulama çocuklara yönelik değildir ve bilerek çocuklardan veri toplamaz. Uygulama yatırım ve
+finansal bilgi içerdiğinden mağaza hedef kitlesi 18 yaş ve üzeri olarak belirlenmiştir.</p>
 
-<h2>7. İletişim</h2>
+<h2>7. Haklarınız</h2>
+<p>Tarafımızca işlenen kişisel veri bulunmadığından silme, düzeltme veya erişim talebi iletilecek bir
+kayıt yoktur. Cihazınızdaki veriler üzerinde tam kontrol sizdedir (bkz. bölüm 2). Yine de KVKK veya
+GDPR kapsamındaki sorularınız için bölüm 10'daki iletişim kanalını kullanabilirsiniz.</p>
+
+<h2>8. Yatırım tavsiyesi değildir</h2>
+<p>Uygulamadaki fiyatlar yalnızca bilgi amaçlıdır; alım satım teklifi, yatırım, hukuk veya vergi
+tavsiyesi değildir. Veriler gecikmeli, eksik veya hatalı olabilir. Gram altın geçmiş grafiği
+piyasadan alınan bir fiyat değil, ons fiyatı ve USD/TRY kurundan hesaplanmış bir göstergedir.
+Kâr/zarar ve değer hesapları yaklaşıktır. Yatırım kararlarınızdan yalnızca siz sorumlusunuz;
+işlem öncesi güncel ve resmi fiyatları ilgili kurumlardan doğrulayın.</p>
+
+<h2>9. Değişiklikler</h2>
+<p>Bu politika güncellenirse yeni sürüm bu adreste yayınlanır ve yukarıdaki tarih değişir.
+Önemli değişikliklerde uygulama içindeki bağlantı güncel sayfayı gösterir.</p>
+
+<h2>10. İletişim</h2>
 <p>Sorularınız için: <a href="__REPO_URL__/issues">__REPO_URL__/issues</a></p>
+<p class="muted"><a href="kullanim-kosullari.html">Kullanım Koşulları</a> · Altın Takip</p>
 </body>
 </html>

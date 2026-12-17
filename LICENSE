@@ -1,0 +1,20 @@
+Copyright (c) 2026 Altın Takip. Tüm hakları saklıdır. / All rights reserved.
+
+Bu depodaki kaynak kod, arayüz tasarımı, ikonlar, görseller ve metinler (üçüncü taraf
+açık kaynak bileşenler ve üçüncü taraf veri kaynaklarından alınan veriler hariç) Altın
+Takip adına telif hakkı ile korunmaktadır. Yazılı izin olmadan kopyalanamaz, değiştirilemez,
+dağıtılamaz, satılamaz veya türev çalışma olarak yayınlanamaz.
+
+Bu depoda yer alan açık kaynak yazılım bileşenleri kendi lisanslarına tabidir; lisans
+bildirimleri uygulama içindeki "Açık kaynak lisansları" sayfasında ve docs/LICENSES.md
+dosyasında listelenir. Bu lisanslar, uygulamanın kapalı kaynak olarak dağıtılmasına izin
+veren izin verici lisanslardır.
+
+Uygulamanın gösterdiği fiyat ve piyasa verileri Trunçgil Finans, XAUS ve Frankfurter gibi
+üçüncü taraf sağlayıcılardan gelir; bu veriler üzerinde Altın Takip'in mülkiyet hakkı
+yoktur ve ilgili sağlayıcıların kullanım şartlarına tabidir. Ayrıntılar:
+docs/DATA_PROVIDERS.md ve web_extras/kullanim-kosullari.html.
+
+THE SOFTWARE AND DATA ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR
+OTHER LIABILITY ARISING FROM THE USE OF THE SOFTWARE OR DATA.

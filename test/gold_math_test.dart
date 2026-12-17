@@ -76,8 +76,8 @@ void main() {
     });
 
     test('Toplam yalnızca maliyeti olan kalemlerden kâr/zarar hesaplar', () {
-      final a = const Valuation(value: 1000, cost: 800);
-      final b = const Valuation(value: 500);
+      const a = Valuation(value: 1000, cost: 800);
+      const b = Valuation(value: 500);
       final t = PortfolioMath.total([a, b]);
       expect(t.value, 1500);
       expect(t.pnl, 200);

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:altin_takip/core/errors/data_exception.dart';
 import 'package:altin_takip/data/cache/snapshot_cache.dart';
 import 'package:altin_takip/data/repositories/gold_repository.dart';
@@ -47,6 +49,42 @@ class FakeOns implements OnsProvider {
       ];
 }
 
+class _GatedQuotes implements QuoteProvider {
+  _GatedQuotes(this.started, this.gate);
+  final Completer<void> started;
+  final Completer<List<PriceQuote>> gate;
+  @override
+  String get name => 'GatedQuotes';
+  @override
+  Future<List<PriceQuote>> fetchQuotes() async {
+    started.complete();
+    return gate.future;
+  }
+}
+
+class _GatedOns implements OnsProvider {
+  _GatedOns(this.started, this.gate);
+  final Completer<void> started;
+  final Completer<OnsSpot> gate;
+  @override
+  String get name => 'GatedOns';
+  @override
+  Future<OnsSpot> fetchSpot() async {
+    started.complete();
+    return gate.future;
+  }
+
+  @override
+  Future<OnsHistory> fetchHistory() async => OnsHistory(bars: [
+        DailyBar(DateTime.utc(2026, 10, 2), 4050),
+      ]);
+  @override
+  Future<List<ChartPoint>> fetchIntraday({int hours = 24}) async => [
+        ChartPoint(DateTime.utc(2026, 10, 3, 1), 4090),
+        ChartPoint(DateTime.utc(2026, 10, 3, 2), 4100),
+      ];
+}
+
 class FakeFx implements FxHistoryProvider {
   @override
   String get name => 'FakeFx';
@@ -74,7 +112,7 @@ void main() {
     cache = SnapshotCache(await SharedPreferences.getInstance());
   });
 
-  GoldRepository repo(List<QuoteProvider> q, {FakeOns? ons}) => GoldRepository(
+  GoldRepository repo(List<QuoteProvider> q, {OnsProvider? ons}) => GoldRepository(
         quoteProviders: q,
         ons: ons ?? FakeOns(),
         fx: FakeFx(),
@@ -88,6 +126,27 @@ void main() {
     expect(s[GoldProduct.gram]!.cached, isFalse);
     // önceki kapanış 4050 -> 4100 = +%1,2346
     expect(s[GoldProduct.ons]!.changePercent, closeTo(1.2346, 0.001));
+  });
+
+  test('TL fiyatları ve ons istekleri paralel başlatılır', () async {
+    final qStarted = Completer<void>();
+    final oStarted = Completer<void>();
+    final qGate = Completer<List<PriceQuote>>();
+    final oGate = Completer<OnsSpot>();
+    final future = repo(
+      [_GatedQuotes(qStarted, qGate)],
+      ons: _GatedOns(oStarted, oGate),
+    ).loadSnapshot();
+
+    // İkisi de diğeri tamamlanmadan başlamış olmalı.
+    await Future.wait([qStarted.future, oStarted.future])
+        .timeout(const Duration(seconds: 1));
+    qGate.complete([gram()]);
+    oGate.complete(OnsSpot(priceUsd: 4100, asOf: DateTime.utc(2026, 10, 3, 12)));
+    final s = await future;
+    expect(s.status, DataStatus.live);
+    expect(s[GoldProduct.gram], isNotNull);
+    expect(s[GoldProduct.ons], isNotNull);
   });
 
   test('Birincil sağlayıcı çökerse yedek devreye girer', () async {

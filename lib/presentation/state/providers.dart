@@ -27,6 +27,7 @@ final sharedPrefsProvider = Provider<SharedPreferences>(
 /// listeyi düzenlemek yeterlidir (yeni bir QuoteProvider eklenebilir).
 final repositoryProvider = Provider<GoldRepository>((ref) {
   final client = JsonClient();
+  ref.onDispose(client.close);
   return GoldRepository(
     quoteProviders: [TruncgilProvider(client: client)],
     ons: XausProvider(client: client),
@@ -192,6 +193,22 @@ class PortfolioNotifier extends Notifier<List<PortfolioItem>> {
     _save();
   }
 
+  void update(String id, {required GoldProduct product, required double amount, double? buyPrice}) {
+    final next = [...state];
+    final i = next.indexWhere((e) => e.id == id);
+    if (i < 0) return;
+    final old = next[i];
+    next[i] = PortfolioItem(
+      id: old.id,
+      product: product,
+      amount: amount,
+      buyPrice: buyPrice,
+      addedAt: old.addedAt,
+    );
+    state = next;
+    _save();
+  }
+
   void remove(String id) {
     state = state.where((e) => e.id != id).toList();
     _save();
@@ -230,6 +247,26 @@ class AlertsNotifier extends Notifier<List<PriceAlert>> {
 
   void add(PriceAlert a) {
     state = [...state, a];
+    _save();
+  }
+
+  /// Tetiklenmiş bir alarmı yeniden etkinleştirir. Yüzde alarmı için yeni
+  /// başlangıç fiyatı verilebilir; verilmezse eski başlangıç korunur.
+  void reactivate(String id, {double? baseline}) {
+    final next = [...state];
+    final i = next.indexWhere((e) => e.id == id);
+    if (i < 0) return;
+    final a = next[i];
+    next[i] = PriceAlert(
+      id: a.id,
+      product: a.product,
+      type: a.type,
+      threshold: a.threshold,
+      createdAt: a.createdAt,
+      baseline: a.type == AlertType.percentChange ? (baseline ?? a.baseline) : a.baseline,
+      active: true,
+    );
+    state = next;
     _save();
   }
 

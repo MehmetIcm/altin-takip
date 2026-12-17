@@ -84,7 +84,7 @@ class _CalculatorScreenState extends ConsumerState<CalculatorScreen> {
             const SizedBox(height: 16),
             if (!isListing) ...[
               DropdownButtonFormField<GoldProduct>(
-                value: _product,
+                initialValue: _product,
                 decoration: const InputDecoration(labelText: 'Ürün'),
                 items: [for (final e in holdables) DropdownMenuItem(value: e, child: Text(e.title))],
                 onChanged: (x) => setState(() => _product = x ?? _product),

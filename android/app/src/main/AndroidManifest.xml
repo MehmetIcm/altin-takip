@@ -1,8 +1,13 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Fiyat verileri HTTPS üzerinden çekilir; başka izin kullanılmaz. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+
     <application
-        android:label="altin_takip"
+        android:label="Altın Takip"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:usesCleartextTraffic="false">
         <activity
             android:name=".MainActivity"
             android:exported="true"
