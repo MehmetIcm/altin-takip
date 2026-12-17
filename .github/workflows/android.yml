@@ -17,7 +17,10 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
-          channel: stable
+          # Sabit sürüm: yeni stable sürümlerindeki API değişiklikleri
+          # (ör. Flutter 3.50'de material.dart deprecated info uyarıları)
+          # build'i kırmasın.
+          flutter-version: '3.47.6'
           cache: true
 
       - name: Android platformunu hazırla
